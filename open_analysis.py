@@ -375,7 +375,7 @@ def _(alt, df, mo):
     _six = ["aroma", "flavor", "aftertaste", "acidity", "body", "balance"]
     _six_corr = taste_corr.loc[_six, _six].where(lambda m: m < 1).stack()
     taste_section_1 = mo.vstack([
-        mo.md("### 1 · The tasting scores move together"),
+        mo.md("### 1. The tasting scores move together"),
         taste_heatmap,
         mo.md(
             f"Aroma, flavor, aftertaste, acidity, body, balance (and cupper points) are strongly correlated: "
@@ -426,7 +426,7 @@ def _(alt, df, mo, np, pd, taste_cols):
     _two = taste_explained.loc[1, "cumulative_%"]
     _four = taste_explained.loc[3, "cumulative_%"]
     taste_section_2 = mo.vstack([
-        mo.md("### 2 · How many components do we need?"),
+        mo.md("### 2. How many components do we need?"),
         mo.hstack([taste_scree, mo.ui.table(taste_explained, selection=None)]),
         mo.md(
             f"PC1 alone explains **{taste_explained.loc[0, 'explained_%']}%**, PC1 + PC2 explain **{_two}%** "
@@ -442,7 +442,7 @@ def _(alt, df, mo, np, pd, taste_cols):
 
 @app.cell
 def _(alt, mo, pd, taste_cols, taste_components):
-    taste_pc_names = {"PC1": "PC1 · Overall taste", "PC2": "PC2 · No faults"}
+    taste_pc_names = {"PC1": "PC1, Overall taste", "PC2": "PC2 - No faults"}
     taste_loadings = pd.DataFrame(
         taste_components[:2].T, columns=["PC1", "PC2"], index=taste_cols
     ).round(2)
@@ -466,12 +466,12 @@ def _(alt, mo, pd, taste_cols, taste_components):
         .properties(width=260, height=260, title="Which scores build each component?")
     )
     taste_section_3 = mo.vstack([
-        mo.md("### 3 · What do the components mean?"),
+        mo.md("### 3. What do the components mean?"),
         taste_loadings_chart,
         mo.md(
-            "**PC1 · Overall taste.** Aroma, flavor, aftertaste, acidity, body, balance and cupper points "
+            "**PC1. Overall taste.** Aroma, flavor, aftertaste, acidity, body, balance and cupper points "
             "all load about equally (0.34–0.40). A coffee with a high PC1 simply tastes better in every way.\n\n"
-            "**PC2 · No faults.** Uniformity, clean cup and sweetness load highly (about 0.55 each), "
+            "**PC2. No faults.** Uniformity, clean cup and sweetness load highly (about 0.55 each), "
             "the taste scores are close to 0. These three scores check that all cups are **clean, sweet and even**. "
             "Most coffees get the full 10 points here, so PC2 mainly separates coffees with a defect in some cups "
             "from coffees without one."
@@ -544,7 +544,7 @@ def _(
     )
     _rank = _country_means.index.get_loc(taste_chosen) + 1
     taste_section_4 = mo.vstack([
-        mo.md("### 4 · Where are the countries on the taste map?"),
+        mo.md("### 4. Where are the countries on the taste map?"),
         taste_country_dropdown,
         taste_score_plot,
         mo.md(
@@ -589,7 +589,7 @@ def _(alt, df, mo, pd, taste_cols, taste_country_dropdown):
         ["aroma", "flavor", "aftertaste", "acidity", "body", "balance", "cupper_points"]
     ]
     taste_section_5 = mo.vstack([
-        mo.md(f"### 5 · Taste profile of {_chosen}"),
+        mo.md(f"### 5. Taste profile of {_chosen}"),
         taste_profile_chart,
         mo.md(
             f"Compared with all coffees, {_chosen} is closest to the average in **{_diff.abs().idxmin()}** "
@@ -605,38 +605,79 @@ def _(alt, df, mo, pd, taste_cols, taste_country_dropdown):
 @app.cell
 def _(df, mo, quality_effects, raw_df):
     #Frame: title, members, how to read the dashboard
+
     _odds = quality_effects[quality_effects["target"].eq("excellent")].set_index("factor")["multiplier"]
-    mo.md(
-        f"""
-    # Group 7 · What makes a great coffee?
+    _excellent = int((df["total_cup_points"] >= 85).sum())
+    mo.vstack(
+        [
+            mo.md(
+                """
+    # Group 7 - What makes a great coffee?
 
     **Erla Hoxha, Rajan Mukeshbhai Vamja, Saddam Khan**
 
     Professional tasters give every coffee up to 100 points, and **85 or more** counts as *excellent*.
-    We look at **{len(df):,} Arabica coffees** and ask what makes some of them excellent.
-    **Tab 1** shows the coffees and two tests, **Tab 2** what taste is made of (PCA),
-    and **Tab 3** two models and a tool to try.
+    Which coffees reach it, and why?
+    """
+            ),
+            mo.hstack(
+                [
+                    mo.stat(value=f"{len(df):,}", label="Arabica coffees", caption="graded 2010–2018", bordered=True),
+                    mo.stat(
+                        value=f"{_excellent / len(df):.0%}",
+                        label="are excellent",
+                        caption=f"{_excellent} coffees with 85 points or more",
+                        bordered=True,
+                    ),
+                    mo.stat(
+                        value=f"+{(_odds['Altitude +100 m'] - 1) * 100:.0f}%",
+                        label="odds for every 100 m higher",
+                        caption="of an excellent coffee",
+                        bordered=True,
+                    ),
+                    mo.stat(
+                        value=f"×{_odds['Africa vs Central America']:.1f}",
+                        label="odds for African coffees",
+                        caption="compared with Central American ones",
+                        bordered=True,
+                    ),
+                ],
+                widths="equal",
+                gap=1,
+            ),
+            mo.callout(
+                mo.md(
+                    """
+    **Short answer:** where a coffee grows matters most. Coffees from higher farms and from Africa are
+    excellent much more often. Natural processing helps too, but it brings more defects.
 
-    **Short answer:** where a coffee grows matters most. Every 100 m of altitude raises the odds
-    of an excellent coffee by **{(_odds['Altitude +100 m'] - 1) * 100:.0f}%**, and African coffees have
-    **{_odds['Africa vs Central America']:.1f} times** the odds of Central American ones.
-    Natural processing helps too, but it brings more defects.
-
+    **Try it yourself:** in **Tab 3** you choose a coffee, and two models predict its chance of being excellent.
+    In **Tab 4** you filter the coffees and select them in a chart.
+    """
+                ),
+                kind="info",
+            ),
+            mo.md(
+                f"""
     <small>Data: {len(raw_df):,} coffees reviewed by the Coffee Quality Institute and graded 2010–2018,
     collected by James LeDoux and published by
     [TidyTuesday (7 July 2020)](https://github.com/rfordatascience/tidytuesday/blob/main/data/2020/2020-07-07/readme.md).</small>
     """
+            ),
+        ],
+        gap=1,
     )
 
 
 @app.cell
-def _(mo, tab_coffees, tab_quality, tab_taste):
+def _(mo, tab_coffees, tab_explore, tab_quality, tab_taste):
     # Frame: one tab per part
     mo.ui.tabs(
         {
             "1 The coffees": tab_coffees,
             "2 Taste profiles": tab_taste,
             "3 What makes a great coffee?": tab_quality,
+            "4 Explore the coffees": tab_explore,
         }
     )
 
@@ -916,6 +957,7 @@ def _(
 @app.cell
 def _(mo, pd, quality_df, quality_region_countries):
     #the question, the two models and our data choices
+
     _countries = set(quality_df["country_of_origin"])
     _by_region = (
         quality_df.groupby("origin", observed=True)
@@ -939,26 +981,31 @@ def _(mo, pd, quality_df, quality_region_countries):
                 f"""
     ## Tab 3 — What makes a great coffee?
 
-    Only **{quality_df['excellent'].sum()} of these {len(quality_df)} coffees** are *excellent* (85 points or more).
-    We look at three factors, **altitude**, **processing method** and **region**, and ask two questions:
+    Only **{quality_df['excellent'].sum()} of the {len(quality_df)} coffees** in our models are *excellent* (85 points or more).
+    Two models look at three factors, **altitude**, **processing method** and **region**:
 
     1. What raises the **chance of an excellent coffee**? The answer is yes or no, so we use a
        **logistic regression**: the GLM of weeks 8–9 with the **Binomial** family.
     2. What brings **more defects**? The number of category-two defects in the graded sample is a count,
        so we use a **negative binomial GLM** (week 8).
 
-    **Our data choices.** We use the {len(quality_df)} coffees whose altitude and processing method are known.
+    **Try the tool first.** Below it you see why it predicts what it predicts.
+    """
+            ),
+            mo.accordion(
+                {
+                    "For researchers: our data choices": mo.md(
+                        f"""
+    We use the {len(quality_df)} coffees whose altitude and processing method are known.
     Most countries have too few excellent coffees for a model (Tanzania and Nicaragua have none),
     so we group the countries into 4 regions. The 8 coffees labelled "United States" were not grown there:
     their region column says Antioquia (Colombia), Sumatra and Central America, so we use those regions.
     Semi-washed, honey and "other" coffees form one group, *Other methods*.
     """
-            ),
-            mo.accordion(
-                {
+                    ),
                     "Which countries are in which region?": mo.ui.table(
                         _region_table, selection=None, show_download=False
-                    )
+                    ),
                 }
             ),
         ],
@@ -1012,7 +1059,7 @@ def _(
         [
             mo.md(
                 """
-    ### 1 · What raises the chance of an excellent coffee, and what brings defects?
+    ### 2. What raises the chance of an excellent coffee, and what brings defects?
 
     Each dot shows how much a factor **multiplies** the odds of an excellent coffee (left) or the expected
     number of defects (right), compared with a **washed** coffee from **Central America** at the same altitude.
@@ -1130,7 +1177,7 @@ def _(
             mo.stat(
                 value=_percent(_chance["mean"]),
                 label="Chance of an excellent coffee",
-                caption=f"95% range {_percent(_chance['mean_ci_lower'])} to {_percent(_chance['mean_ci_upper'])} · "
+                caption=f"95% range {_percent(_chance['mean_ci_lower'])} to {_percent(_chance['mean_ci_upper'])} - "
                 f"all coffees: {_percent(quality_df['excellent'].mean() * 100)}",
                 bordered=True,
             ),
@@ -1143,7 +1190,7 @@ def _(
             mo.stat(
                 value=f"{len(_similar)}",
                 label="Similar coffees in the data",
-                caption=f"{int(_similar['excellent'].sum())} excellent · same processing and region, ±200 m",
+                caption=f"{int(_similar['excellent'].sum())} excellent, same processing and region, ±200 m",
                 bordered=True,
             ),
         ],
@@ -1200,7 +1247,7 @@ def _(
 
     quality_tool = mo.vstack(
         [
-            mo.md("### 2 · Try it: choose a coffee"),
+            mo.md("### 1. Try it: choose a coffee"),
             mo.md(
                 "Choose an altitude, a processing method and a region. The two models predict how likely "
                 "such a coffee is to be excellent and how many defects it has."
@@ -1231,7 +1278,7 @@ def _(df, mo, quality_df, quality_effects):
     )
     quality_conclusion = mo.vstack(
         [
-            mo.md("### 3 · So, what makes a great coffee?"),
+            mo.md("### 3. So, what makes a great coffee?"),
             mo.callout(
                 mo.md(
                     f"""
@@ -1265,8 +1312,181 @@ def _(df, mo, quality_df, quality_effects):
 @app.cell
 def _(mo, quality_conclusion, quality_intro, quality_results, quality_tool):
     #Part 3: all sections together in Tab 3
-    tab_quality = mo.vstack([quality_intro, quality_results, quality_tool, quality_conclusion], gap=2)
+    tab_quality = mo.vstack(
+        [
+            quality_intro,
+            quality_tool.style({"border": "1px solid #d0d7de", "border-radius": "12px", "padding": "16px 20px"}),
+            quality_results,
+            quality_conclusion,
+        ],
+        gap=2,
+    )
     return (tab_quality,)
+
+
+@app.cell
+def _(df, mo, pd):
+    #The coffees to explore, and the three filters
+    explore_df = pd.DataFrame(
+        {
+            "country": df["country_of_origin"].fillna("Unknown"),
+            "variety": df["variety"].fillna("Unknown"),
+            "processing": df["processing"],
+            "altitude_m": df["altitude_m"],
+            "points": df["total_cup_points"],
+            "year": df["grading_year"].astype(int),
+        }
+    ).reset_index(drop=True)
+    explore_df["quality"] = (explore_df["points"] >= 85).map({True: "Excellent (85+)", False: "Below 85"})
+    explore_countries = mo.ui.multiselect(options=sorted(explore_df["country"].unique()), label="Countries")
+    explore_methods = mo.ui.multiselect(options=sorted(explore_df["processing"].unique()), label="Processing")
+    explore_varieties = mo.ui.multiselect(options=sorted(explore_df["variety"].unique()), label="Varieties")
+    return explore_countries, explore_df, explore_methods, explore_varieties
+
+
+@app.cell
+def _(
+    alt,
+    explore_countries,
+    explore_df,
+    explore_methods,
+    explore_varieties,
+    mo,
+):
+    _rows = explore_df
+    for _choice, _column in [
+        (explore_countries, "country"),
+        (explore_methods, "processing"),
+        (explore_varieties, "variety"),
+    ]:
+        if _choice.value:
+            _rows = _rows[_rows[_column].isin(_choice.value)]
+    explore_rows = _rows
+    explore_chart = mo.ui.altair_chart(
+        alt.Chart(_rows.dropna(subset=["altitude_m"]))
+        .mark_circle(size=60, opacity=0.75)
+        .encode(
+            x=alt.X("altitude_m:Q", title="Altitude (m)", scale=alt.Scale(zero=False)),
+            y=alt.Y("points:Q", title="Total cup points", scale=alt.Scale(zero=False)),
+            color=alt.Color(
+                "quality:N",
+                scale=alt.Scale(domain=["Below 85", "Excellent (85+)"], range=["#9db4cc", "#d95f02"]),
+                legend=alt.Legend(title=None, orient="top"),
+            ),
+            tooltip=[
+                alt.Tooltip("country:N", title="Country"),
+                alt.Tooltip("variety:N", title="Variety"),
+                alt.Tooltip("processing:N", title="Processing"),
+                alt.Tooltip("altitude_m:Q", title="Altitude (m)", format=",.0f"),
+                alt.Tooltip("points:Q", title="Points", format=".2f"),
+                alt.Tooltip("year:Q", title="Graded in", format="d"),
+            ],
+        )
+        .properties(width=560, height=340, title="Every dot is one coffee: the higher, the better its score"),
+        chart_selection="interval",
+        legend_selection=False,
+    )
+    return explore_chart, explore_rows
+
+
+@app.cell
+def _(
+    explore_chart,
+    explore_countries,
+    explore_df,
+    explore_methods,
+    explore_rows,
+    explore_varieties,
+    mo,
+    pd,
+):
+    #Numbers and a table for the coffees you chose, all together in Tab 4
+    _picked = explore_chart.value
+    if len(_picked) > 0:
+        _shown, _what = _picked, "in your box"
+    elif len(explore_rows) < len(explore_df):
+        _shown, _what = explore_rows, "matching your filters"
+    else:
+        _shown, _what = explore_rows, "in the data"
+    _any = len(_shown) > 0
+    _any_altitude = bool(_shown["altitude_m"].notna().any())
+
+    def _value(text, ok):
+        return text if ok else "–"
+
+    _numbers = mo.vstack(
+        [
+            mo.stat(value=f"{len(_shown):,}", label="Coffees", caption=_what, bordered=True),
+            mo.stat(
+                value=_value(f"{_shown['points'].mean():.1f}", _any),
+                label="Average score",
+                caption=f"all coffees: {explore_df['points'].mean():.1f}",
+                bordered=True,
+            ),
+            mo.stat(
+                value=_value(f"{(_shown['points'] >= 85).mean():.0%}", _any),
+                label="Excellent (85+)",
+                caption=f"all coffees: {(explore_df['points'] >= 85).mean():.0%}",
+                bordered=True,
+            ),
+            mo.stat(
+                value=_value(f"{_shown['altitude_m'].median():,.0f} m", _any_altitude),
+                label="Median altitude",
+                caption=f"all coffees: {explore_df['altitude_m'].median():,.0f} m",
+                bordered=True,
+            ),
+        ],
+        gap=0.75,
+    )
+    _table = (
+        _shown.sort_values("points", ascending=False)[["country", "variety", "processing", "altitude_m", "points", "year"]]
+        .rename(
+            columns={
+                "country": "Country",
+                "variety": "Variety",
+                "processing": "Processing",
+                "altitude_m": "Altitude (m)",
+                "points": "Points",
+                "year": "Graded in",
+            }
+        )
+        .reset_index(drop=True)
+    )
+    _no_altitude = int(explore_rows["altitude_m"].isna().sum())
+    _note = (
+        f"<small>{_no_altitude} of these coffees have no known altitude: they are not in the chart, "
+        "but they are in the table as long as you have not drawn a box.</small>"
+        if _no_altitude
+        else ""
+    )
+    tab_explore = mo.vstack(
+        [
+            mo.md(
+                """
+    ## Tab 4 — Explore the coffees
+
+    Choose countries, processing methods or varieties (leave a field empty to keep all of them).
+    Then **drag a box over the chart** to select coffees: the numbers and the table show only those.
+    Hover over a dot to see the coffee, and double-click the chart to remove your box.
+    """
+            ),
+            mo.hstack([explore_countries, explore_methods, explore_varieties], justify="start", gap=1, wrap=True),
+            mo.hstack([explore_chart, _numbers], justify="start", align="start", gap=2),
+            mo.md(f"**The coffees {_what}**, the best first. You can search the table or download it."),
+            mo.ui.table(
+                _table,
+                selection=None,
+                page_size=10,
+                format_mapping={
+                    "Altitude (m)": lambda v: "" if pd.isna(v) else f"{v:,.0f}",
+                    "Graded in": "{:d}",
+                },
+            ),
+            mo.md(_note),
+        ],
+        gap=1,
+    )
+    return (tab_explore,)
 
 
 if __name__ == "__main__":
